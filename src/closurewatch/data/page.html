@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>closurewatch</title>
+<style>
+:root{--ink:#161b33;--soft:#535a78;--line:#d9dcea;--a:#2f4bb8;--b:#c2570c;--bg:#fff;--card:#eef0fa}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.55 "Avenir Next",Avenir,"Segoe UI",Roboto,sans-serif}
+main{max-width:1060px;margin:0 auto;padding:44px 24px 20px}
+h1{font-size:clamp(32px,5.4vw,56px);line-height:1.06;letter-spacing:-.025em;margin:0 0 16px;max-width:15em;font-weight:800}
+h2{font-size:25px;letter-spacing:-.01em;margin:0 0 6px;line-height:1.2}
+p{margin:0 0 12px;max-width:42em}.soft{color:var(--soft)}
+.calc{display:grid;grid-template-columns:1.15fr 1fr;background:var(--card);border-radius:14px;margin:30px 0 56px;overflow:hidden}
+.in{padding:26px 28px}.out{padding:26px 28px;background:var(--ink);color:#fff}
+.out .soft{color:#b9c0e0}
+label{display:grid;grid-template-columns:1fr auto;font-size:15.5px;margin-top:14px}
+label b{font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/3;width:100%;accent-color:var(--a);margin:5px 0 0;height:24px}
+.big{font-size:72px;font-weight:800;letter-spacing:-.04em;line-height:1;margin:6px 0 8px}
+button{font:inherit;font-size:15px;border:1px solid var(--a);background:#fff;color:var(--a);border-radius:99px;padding:7px 15px;margin:4px 8px 4px 0;cursor:pointer}
+button[aria-pressed=true]{background:var(--a);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--b);outline-offset:2px}
+.push{display:grid;grid-template-columns:minmax(0,1fr) 38%;gap:12px;align-items:center;font-size:14.5px;padding:5px 0}
+.push div{position:relative;height:10px;border-left:1px solid #7f89b8}.push i{position:absolute;inset:0 auto 0 0;background:#f0a35e;border-radius:0 4px 4px 0}
+.yr{display:grid;grid-template-columns:110px 1fr;gap:16px;border-top:1px solid var(--line);padding:16px 0}
+.yr h3{margin:0;font-size:17px}.yr small{color:var(--soft);font-size:14px;display:block;line-height:1.35}
+.dots{display:grid;grid-template-columns:150px 1fr 34px;gap:4px 12px;align-items:center;font-size:14.5px}
+.row{display:flex;flex-wrap:wrap;gap:3px}.row i{width:12px;height:12px;border-radius:50%;border:1.5px solid #b4b9d2}
+.row.m i.on{background:var(--a);border-color:var(--a)}.row.s i.on{background:var(--b);border-color:var(--b)}
+.dots b{text-align:right;font-variant-numeric:tabular-nums}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:44px;margin-top:52px}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{text-align:right;padding:9px 0 9px 8px;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left;padding-left:0}
+th{font-weight:500;color:var(--soft);font-size:14px}.us{font-weight:700}
+footer{border-top:1px solid var(--line);margin-top:52px;padding:18px 0 30px;font-size:14.5px;color:var(--soft)}
+@media(max-width:760px){main{padding:28px 16px 12px}.calc,.two{grid-template-columns:1fr}.in,.out{padding:20px 18px}.two{gap:36px}
+.yr{grid-template-columns:1fr;gap:8px}.dots{grid-template-columns:1fr 34px}.dots span{grid-column:1/3;margin-bottom:-2px}.big{font-size:58px}}
+</style></head><body><main>
+<h1>Which colleges look like the ones that closed?</h1>
+<p>This tool reads the public figures of private non-profit colleges in the US and gives each one a chance of closing or merging within three years. Move the sliders to see what it reacts to.</p>
+<section class="calc" aria-label="Try a made-up college">
+<div class="in"><h2>A made-up college</h2><div id="pre"></div><div id="sl"></div></div>
+<div class="out" aria-live="polite"><p class="soft" style="margin:0">Chance of closing or merging</p><div class="big" id="ch"></div><p id="cmp"></p><p class="soft" style="margin:22px 0 4px">What pushes it up most</p><div id="pu"></div></div>
+</section>
+<h2 id="hh"></h2>
+<p id="hp"></p>
+<div id="yrs" style="margin-top:20px"></div>
+<div class="two">
+<div><h2>Does the chance mean what it says?</h2><p class="soft">Test colleges in five equal groups, from lowest to highest chance.</p><table id="cal"></table></div>
+<div><h2>Against simple rules</h2><p class="soft">AUC is how often a college that closed ranks above one that stayed. 0.5 is a coin toss.</p><table id="tb"></table><p class="soft" id="gap" style="margin-top:12px"></p></div>
+</div>
+<footer><p>Test results are recorded from a run on the US Department of Education's College Scorecard files. The college above is made up. No real college is scored or named on this page.</p><p>"Closed or merged" means the college's federal number, and its name, stopped appearing in the yearly files. That can also mean it left federal student aid. A high chance is a reason to look closer. It is not a verdict on any college, and it is not financial or legal advice.</p></footer>
+</main><script>
+const D=/*DATA*/null;
+const $=i=>document.getElementById(i),M=D.model,R=D.r,N=M.names,ix=n=>N.indexOf(n),pc=(x,d=0)=>(100*x).toFixed(d)+'%';
+const S=[['size','Undergraduates today',50,6000,10,v=>(+v).toLocaleString('en-US')],['drop','Change over three years',-60,40,1,v=>(v>0?'+':'')+v+'%'],['ret','First-year students who return',30,98,1,v=>v+'%'],['end','Endowment per student',0,150000,1000,v=>'$'+(+v).toLocaleString('en-US')],['pay','Average faculty pay, per month',3000,12000,100,v=>'$'+(+v).toLocaleString('en-US')]];
+$('sl').innerHTML=S.map(s=>`<label for="${s[0]}"><span>${s[1]}</span><b id="${s[0]}v"></b><input type="range" id="${s[0]}" min="${s[2]}" max="${s[3]}" step="${s[4]}"></label>`).join('');
+$('pre').innerHTML=D.examples.map((e,i)=>`<button data-i="${i}">${e.name[0].toUpperCase()+e.name.slice(1)}</button>`).join('');
+let base;
+function pick(i){base=D.examples[i].x.slice();[...$('pre').children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+$('size').value=Math.exp(base[0]);$('drop').value=Math.round(100*(Math.exp(base[2])-1));$('ret').value=100*base[4];$('end').value=Math.expm1(base[13]);$('pay').value=Math.exp(base[10]);go()}
+function go(){const x=base.slice(),v=i=>+$(i).value;S.forEach(s=>$(s[0]+'v').textContent=s[5]($(s[0]).value));
+const ch=Math.log(1+v('drop')/100);x[0]=Math.log(v('size'));x[2]=ch;x[1]=ch/3;x[3]=Math.min(0,ch*2);x[4]=v('ret')/100;x[13]=Math.log1p(v('end'));x[14]=v('end')?0:1;x[10]=Math.log(v('pay'));
+const p=x.map((a,i)=>M.weight[i]*(a-M.mean[i])/M.scale[i]),z=M.bias+p.reduce((a,b)=>a+b,0),c=1/(1+Math.exp(-z));
+$('ch').textContent=c<.001?'<0.1%':pc(c,1);const avg=G/T;$('cmp').textContent=`${pc(avg,1)} of all colleges in the tests closed or merged.`;
+const up=p.map((a,i)=>[a,i]).filter(a=>a[0]>.02).sort((a,b)=>b[0]-a[0]).slice(0,5),m=Math.max(1,...up.map(a=>a[0]));
+$('pu').innerHTML=up.length?up.map(([a,i])=>`<div class="push"><span>${N[i][0].toUpperCase()+N[i].slice(1)}</span><div><i style="width:${100*a/m}%"></i></div></div>`).join(''):'<p>Nothing much.</p>'}
+const G=R.tests.reduce((a,t)=>a+t.gone,0),T=R.tests.reduce((a,t)=>a+t.colleges,0),A=R.table,sm='small and shrinking';
+S.forEach(s=>$(s[0]).addEventListener('input',go));[...$('pre').children].forEach((b,i)=>b.onclick=()=>pick(i));pick(1);
+$('hh').textContent=`A list of 1 in 10 colleges caught ${A.model.found['0.1']} of ${G} closures and mergers`;
+$('hp').textContent=`A plain rule, "small and shrinking", caught ${A[sm].found['0.1']}. So for a short list the simple rule is just as good. The model is better at ordering all colleges, and it gives a chance you can check. Each dot below is one college that closed or merged. Filled dots were on the list.`;
+const dots=(k,n,c)=>`<div class="row ${c}" role="img" aria-label="${k} of ${n}">${Array.from({length:n},(_,i)=>`<i class="${i<k?'on':''}"></i>`).join('')}</div><b>${k}</b>`;
+$('yrs').innerHTML=R.tests.map((t,i)=>`<div class="yr"><div><h3>${t.year+3} to ${t.year+5}</h3><small>${t.gone} of ${t.colleges.toLocaleString('en-US')} left. Figures from ${t.year}.</small></div><div class="dots"><span>closurewatch</span>${dots(A.model.by_year[i],t.gone,'m')}<span>Small and shrinking</span>${dots(A[sm].by_year[i],t.gone,'s')}</div></div>`).join('');
+$('cal').innerHTML='<tr><th>Group</th><th>Average chance</th><th>Closed or merged</th></tr>'+R.calibration.map((c,i)=>`<tr><td>${['Lowest fifth','Second','Middle','Fourth','Highest fifth'][i]}</td><td>${pc(c[0],1)}</td><td>${pc(c[1],1)}</td></tr>`).join('');
+const nm={model:'closurewatch',[sm]:'Small and shrinking',smallest:'Smallest first','fastest shrinking':'Fastest shrinking'};
+$('tb').innerHTML='<tr><th>Ranking by</th><th>In top 10%</th><th>AUC</th></tr>'+Object.keys(nm).map(k=>`<tr class="${k==='model'?'us':''}"><td>${nm[k]}</td><td>${A[k].found['0.1']}</td><td>${A[k].auc.toFixed(2)}</td></tr>`).join('');
+$('gap').textContent=`The AUC gain over "small and shrinking" is between ${R.gap_95.auc[0].toFixed(2)} and ${R.gap_95.auc[1].toFixed(2)} (95% interval).`;
+</script></body></html>

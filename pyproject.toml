@@ -1,0 +1,28 @@
+[project]
+name = "closurewatch"
+version = "0.1.0"
+description = "Rank private non-profit colleges by the chance of closing or merging within three years"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [{ name = "Ahmad Kashif" }]
+dependencies = []
+
+[project.optional-dependencies]
+train = ["scikit-learn>=1.10"]
+
+[project.scripts]
+closurewatch = "closurewatch.cli:main"
+
+[dependency-groups]
+dev = ["pytest>=8", "scikit-learn>=1.10"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/closurewatch"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
